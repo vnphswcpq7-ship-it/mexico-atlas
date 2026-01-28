@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mexico Mining & Smelter Projects</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        #map { height: 100vh; width: 100%; }
+        .legend {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            font-size: 12px;
+            max-width: 160px;
+        }
+        .legend h4 { margin-bottom: 10px; font-size: 13px; color: #333; font-weight: 600; }
+        .legend-item { display: flex; align-items: center; margin: 5px 0; }
+        .legend-color { width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; border: 1px solid rgba(0,0,0,0.2); }
+        .info-panel {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            font-size: 13px;
+            max-width: 280px;
+        }
+        .info-panel h4 { margin-bottom: 5px; color: #333; font-size: 15px; }
+        .info-panel .subtitle { color: #666; font-size: 12px; }
+        .filter-panel {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .filter-panel select {
+            padding: 5px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <script>
+        const projects = [{"name": "Cerro del Gallo", "commodity": "Gold", "stage": "Construction Planned", "capital_cost": 134.2, "lat": 21.15, "lon": -100.55, "state": "Guanajuato", "sheet": "Copper"}, {"name": "El Pilar", "commodity": "Copper", "stage": "Construction Planned", "capital_cost": 364.9, "lat": 30.65, "lon": -109.85, "state": "Sonora", "sheet": "Copper"}, {"name": "Los Verdes", "commodity": "Copper", "stage": "Construction Planned", "capital_cost": 92, "lat": 26.85, "lon": -105.45, "state": "Chihuahua", "sheet": "Copper"}, {"name": "Magistral Del Oro", "commodity": "Gold", "stage": "Construction Started", "capital_cost": NaN, "lat": 24.45, "lon": -106.55, "state": "Sinaloa", "sheet": "Copper"}, {"name": "Buenavista", "commodity": "Copper", "stage": "Expansion", "capital_cost": NaN, "lat": 30.95, "lon": -109.95, "state": "Sonora", "sheet": "Copper"}, {"name": "Cozamin", "commodity": "Copper", "stage": "Expansion", "capital_cost": 18, "lat": 23.78, "lon": -103.52, "state": "Zacatecas", "sheet": "Copper"}, {"name": "El Limon-Guajes", "commodity": "Gold", "stage": "Expansion", "capital_cost": 1.7, "lat": 18.25, "lon": -99.75, "state": "Guerrero", "sheet": "Copper"}, {"name": "Fresnillo", "commodity": "Silver", "stage": "Expansion", "capital_cost": NaN, "lat": 23.18, "lon": -102.87, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Topia", "commodity": "Silver", "stage": "Expansion", "capital_cost": NaN, "lat": 25.15, "lon": -106.55, "state": "Durango", "sheet": "Copper"}, {"name": "Velardena", "commodity": "Zinc", "stage": "Expansion", "capital_cost": 203, "lat": 25.05, "lon": -103.85, "state": "Durango", "sheet": "Copper"}, {"name": "El Arco", "commodity": "Copper", "stage": "Feasibility Complete", "capital_cost": NaN, "lat": 28.03, "lon": -113.4, "state": "Baja California", "sheet": "Copper"}, {"name": "Los Ricos", "commodity": "Silver", "stage": "Feasibility Complete", "capital_cost": 205.7, "lat": 22.95, "lon": -104.35, "state": "Jalisco", "sheet": "Copper"}, {"name": "El Creston", "commodity": "Molybdenum", "stage": "Feasibility Started", "capital_cost": 655.9, "lat": 30.85, "lon": -109.35, "state": "Sonora", "sheet": "Copper"}, {"name": "San Nicolas", "commodity": "Copper", "stage": "Feasibility Started", "capital_cost": 842, "lat": 22.25, "lon": -103.15, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Piedras Verdes", "commodity": "Copper", "stage": "Limited Production", "capital_cost": 153.2, "lat": 29.35, "lon": -108.75, "state": "Sonora", "sheet": "Copper"}, {"name": "Aranzazu", "commodity": "Copper", "stage": "Operating", "capital_cost": 30.8, "lat": 24.95, "lon": -103.35, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Asientos", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 22.15, "lon": -102.15, "state": "Aguascalientes", "sheet": "Copper"}, {"name": "Avino", "commodity": "Silver", "stage": "Operating", "capital_cost": 49.1, "lat": 24.45, "lon": -104.55, "state": "Durango", "sheet": "Copper"}, {"name": "Bolivar", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 27.05, "lon": -107.85, "state": "Chihuahua", "sheet": "Copper"}, {"name": "Camino Rojo", "commodity": "Gold", "stage": "Operating", "capital_cost": 134.1, "lat": 24.38, "lon": -102.88, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Campo Morado", "commodity": "Zinc", "stage": "Operating", "capital_cost": NaN, "lat": 17.85, "lon": -99.85, "state": "Guerrero", "sheet": "Copper"}, {"name": "Capela", "commodity": "Zinc", "stage": "Operating", "capital_cost": NaN, "lat": 21.85, "lon": -102.55, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Cosala", "commodity": "Silver", "stage": "Operating", "capital_cost": 16.8, "lat": 24.42, "lon": -106.68, "state": "Sinaloa", "sheet": "Copper"}, {"name": "Don Indio", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 27.55, "lon": -107.15, "state": "Chihuahua", "sheet": "Copper"}, {"name": "El Aguila", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 17.15, "lon": -97.25, "state": "Oaxaca", "sheet": "Copper"}, {"name": "El Baztan", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 31.15, "lon": -109.45, "state": "Sonora", "sheet": "Copper"}, {"name": "El Desvan", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 26.45, "lon": -106.35, "state": "Chihuahua", "sheet": "Copper"}, {"name": "IMMSA", "commodity": "Zinc", "stage": "Operating", "capital_cost": NaN, "lat": 25.45, "lon": -103.15, "state": "Coahuila", "sheet": "Copper"}, {"name": "Jovita", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 24.85, "lon": -103.55, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Juanicipio", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 23.12, "lon": -102.75, "state": "Zacatecas", "sheet": "Copper"}, {"name": "La Caridad", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 30.35, "lon": -109.55, "state": "Sonora", "sheet": "Copper"}, {"name": "La Colorada", "commodity": "Silver", "stage": "Operating", "capital_cost": 2642, "lat": 23.95, "lon": -103.25, "state": "Zacatecas", "sheet": "Copper"}, {"name": "La Lincera", "commodity": "Zinc", "stage": "Operating", "capital_cost": NaN, "lat": 21.55, "lon": -102.15, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Lluvia de Oro", "commodity": "Gold", "stage": "Operating", "capital_cost": 11.8, "lat": 25.55, "lon": -106.25, "state": "Durango", "sheet": "Copper"}, {"name": "Los Gatos", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 24.15, "lon": -105.85, "state": "Durango", "sheet": "Copper"}, {"name": "Media Luna", "commodity": "Gold", "stage": "Operating", "capital_cost": 848.4, "lat": 18.32, "lon": -100.15, "state": "Guerrero", "sheet": "Copper"}, {"name": "Pachuca", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 20.12, "lon": -98.73, "state": "Hidalgo", "sheet": "Copper"}, {"name": "Parral Tailings", "commodity": "Silver", "stage": "Operating", "capital_cost": 35, "lat": 26.93, "lon": -105.67, "state": "Chihuahua", "sheet": "Copper"}, {"name": "Penasquito", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 24.72, "lon": -103.05, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Pilares", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 30.15, "lon": -109.65, "state": "Sonora", "sheet": "Copper"}, {"name": "Plomosas", "commodity": "Zinc", "stage": "Operating", "capital_cost": NaN, "lat": 27.35, "lon": -105.55, "state": "Chihuahua", "sheet": "Copper"}, {"name": "Royal Mines of Zacualpan", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 18.85, "lon": -99.75, "state": "Mexico", "sheet": "Copper"}, {"name": "Sabinas", "commodity": "Zinc", "stage": "Operating", "capital_cost": NaN, "lat": 27.85, "lon": -111.15, "state": "Sonora", "sheet": "Copper"}, {"name": "San Francisco del Oro", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 26.85, "lon": -105.85, "state": "Chihuahua", "sheet": "Copper"}, {"name": "San Jose", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 16.95, "lon": -96.25, "state": "Oaxaca", "sheet": "Copper"}, {"name": "San Jose de Gracia", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 24.15, "lon": -106.85, "state": "Sinaloa", "sheet": "Copper"}, {"name": "San Pedro", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 22.65, "lon": -102.95, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Santana", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 29.85, "lon": -110.55, "state": "Sonora", "sheet": "Copper"}, {"name": "Tahuehueto", "commodity": "Gold", "stage": "Operating", "capital_cost": 26.3, "lat": 25.85, "lon": -106.45, "state": "Durango", "sheet": "Copper"}, {"name": "Tayahua", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 24.15, "lon": -103.65, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Tizapa", "commodity": "Zinc", "stage": "Operating", "capital_cost": NaN, "lat": 19.05, "lon": -100.15, "state": "Mexico", "sheet": "Copper"}, {"name": "Zimapan/El Monte", "commodity": "Zinc", "stage": "Operating", "capital_cost": NaN, "lat": 20.75, "lon": -99.35, "state": "Hidalgo", "sheet": "Copper"}, {"name": "Magistral del Oro", "commodity": "Gold", "stage": "Preproduction", "capital_cost": 11.1, "lat": 24.45, "lon": -106.55, "state": "Sinaloa", "sheet": "Copper"}, {"name": "Milpillas", "commodity": "Copper", "stage": "Residual Production", "capital_cost": 205, "lat": 30.52, "lon": -110.15, "state": "Sonora", "sheet": "Copper"}, {"name": "Charcas", "commodity": "Zinc", "stage": "Satellite", "capital_cost": NaN, "lat": 23.15, "lon": -101.12, "state": "San Luis Potosi", "sheet": "Copper"}, {"name": "La Verde", "commodity": "Silver", "stage": "Satellite", "capital_cost": 21.5, "lat": 23.35, "lon": -102.95, "state": "Zacatecas", "sheet": "Copper"}, {"name": "San Martin", "commodity": "Zinc", "stage": "Satellite", "capital_cost": NaN, "lat": 23.55, "lon": -102.95, "state": "Zacatecas", "sheet": "Copper"}, {"name": "Sonora", "commodity": "Lithium", "stage": "Construction Planned", "capital_cost": 419.6, "lat": 29.75, "lon": -110.35, "state": "Sonora", "sheet": "Lithium"}, {"name": "Molango", "commodity": "Manganese", "stage": "Operating", "capital_cost": NaN, "lat": 20.78, "lon": -98.73, "state": "Hidalgo", "sheet": "Manganese"}, {"name": "Don Roman", "commodity": "Zinc", "stage": "Limited Production", "capital_cost": NaN, "lat": 24.15, "lon": -105.25, "state": "Durango", "sheet": "Silver"}, {"name": "Santa Eulalia", "commodity": "Zinc", "stage": "Satellite", "capital_cost": NaN, "lat": 28.55, "lon": -105.85, "state": "Chihuahua", "sheet": "Silver"}, {"name": "Bola\u00f1itos", "commodity": "Silver", "stage": "Limited Production", "capital_cost": NaN, "lat": 21.05, "lon": -101.15, "state": "Guanajuato", "sheet": "Silver"}, {"name": "Cordero", "commodity": "Silver", "stage": "Feasibility Complete", "capital_cost": 606, "lat": 27.65, "lon": -105.35, "state": "Chihuahua", "sheet": "Silver"}, {"name": "Dolores", "commodity": "Silver", "stage": "Residual Production", "capital_cost": 96.5, "lat": 28.55, "lon": -108.35, "state": "Chihuahua", "sheet": "Silver"}, {"name": "El Cubo", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 21.15, "lon": -100.45, "state": "Guanajuato", "sheet": "Silver"}, {"name": "Ermitano", "commodity": "Silver", "stage": "Satellite", "capital_cost": NaN, "lat": 29.15, "lon": -110.25, "state": "Sonora", "sheet": "Silver"}, {"name": "Guadalupe", "commodity": "Silver", "stage": "Satellite", "capital_cost": NaN, "lat": 23.05, "lon": -102.55, "state": "Zacatecas", "sheet": "Silver"}, {"name": "Guanacevi", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 25.92, "lon": -106.02, "state": "Durango", "sheet": "Silver"}, {"name": "Guanajuato District", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 21.02, "lon": -101.25, "state": "Guanajuato", "sheet": "Silver"}, {"name": "La Colorada Skarn", "commodity": "Silver", "stage": "Satellite", "capital_cost": NaN, "lat": 23.95, "lon": -103.25, "state": "Zacatecas", "sheet": "Silver"}, {"name": "La Encantada", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 28.15, "lon": -103.35, "state": "Coahuila", "sheet": "Silver"}, {"name": "La Guitarra", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 19.15, "lon": -99.85, "state": "Mexico", "sheet": "Silver"}, {"name": "La Pitarrilla", "commodity": "Silver", "stage": "Feasibility", "capital_cost": 740.6, "lat": 24.25, "lon": -105.45, "state": "Durango", "sheet": "Silver"}, {"name": "La Preciosa", "commodity": "Silver", "stage": "Feasibility Complete", "capital_cost": 327.6, "lat": 24.85, "lon": -105.65, "state": "Durango", "sheet": "Silver"}, {"name": "Laguna", "commodity": "Silver", "stage": "Feasibility", "capital_cost": 21.6, "lat": 24.55, "lon": -103.85, "state": "Durango", "sheet": "Silver"}, {"name": "Las Chispas", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 30.15, "lon": -110.35, "state": "Sonora", "sheet": "Silver"}, {"name": "Palmarejo Complex", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 27.65, "lon": -108.35, "state": "Chihuahua", "sheet": "Silver"}, {"name": "Palmarito", "commodity": "Silver", "stage": "Satellite", "capital_cost": NaN, "lat": 21.95, "lon": -102.85, "state": "Zacatecas", "sheet": "Silver"}, {"name": "Pueblo", "commodity": "Silver", "stage": "Limited Production", "capital_cost": NaN, "lat": 21.85, "lon": -100.95, "state": "Guanajuato", "sheet": "Silver"}, {"name": "San Dimas", "commodity": "Silver", "stage": "Operating", "capital_cost": 26.4, "lat": 24.38, "lon": -105.88, "state": "Durango", "sheet": "Silver"}, {"name": "San Ignacio", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 24.65, "lon": -106.35, "state": "Sinaloa", "sheet": "Silver"}, {"name": "San Julian", "commodity": "Silver", "stage": "Operating", "capital_cost": 515, "lat": 22.25, "lon": -103.95, "state": "Jalisco", "sheet": "Silver"}, {"name": "Santa Elena", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 29.25, "lon": -110.55, "state": "Sonora", "sheet": "Silver"}, {"name": "Santa Quiteria", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 22.45, "lon": -102.35, "state": "Aguascalientes", "sheet": "Silver"}, {"name": "Saucito", "commodity": "Silver", "stage": "Operating", "capital_cost": NaN, "lat": 23.05, "lon": -102.65, "state": "Zacatecas", "sheet": "Silver"}, {"name": "Terronera", "commodity": "Silver", "stage": "Operating", "capital_cost": 175, "lat": 22.55, "lon": -104.95, "state": "Jalisco", "sheet": "Silver"}, {"name": "Aldama", "commodity": "Gold", "stage": "Construction Planned", "capital_cost": NaN, "lat": 28.85, "lon": -105.95, "state": "Chihuahua", "sheet": "Silver"}, {"name": "Alta Gracia", "commodity": "Gold", "stage": "Satellite", "capital_cost": NaN, "lat": 27.85, "lon": -107.95, "state": "Chihuahua", "sheet": "Silver"}, {"name": "Ana Paula", "commodity": "Gold", "stage": "Construction Planned", "capital_cost": 212.4, "lat": 18.05, "lon": -99.55, "state": "Guerrero", "sheet": "Silver"}, {"name": "Bermejal", "commodity": "Gold", "stage": "Satellite", "capital_cost": NaN, "lat": 17.85, "lon": -99.15, "state": "Guerrero", "sheet": "Silver"}, {"name": "Catanava", "commodity": "Gold", "stage": "Limited Production", "capital_cost": NaN, "lat": 28.45, "lon": -108.25, "state": "Chihuahua", "sheet": "Silver"}, {"name": "Cerro Prieto", "commodity": "Gold", "stage": "Operating", "capital_cost": 22.2, "lat": 24.95, "lon": -106.45, "state": "Sinaloa", "sheet": "Silver"}, {"name": "Cienega", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 24.82, "lon": -105.65, "state": "Durango", "sheet": "Silver"}, {"name": "Concheno", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 28.12, "lon": -107.85, "state": "Chihuahua", "sheet": "Silver"}, {"name": "Dos Santos", "commodity": "Gold", "stage": "Preproduction", "capital_cost": NaN, "lat": 27.65, "lon": -107.35, "state": "Chihuahua", "sheet": "Silver"}, {"name": "El Castillo", "commodity": "Gold", "stage": "Residual Production", "capital_cost": NaN, "lat": 25.82, "lon": -105.35, "state": "Durango", "sheet": "Silver"}, {"name": "El Chanate", "commodity": "Gold", "stage": "Residual Production", "capital_cost": NaN, "lat": 30.55, "lon": -111.25, "state": "Sonora", "sheet": "Silver"}, {"name": "El Pinguico", "commodity": "Gold", "stage": "Satellite", "capital_cost": NaN, "lat": 21.05, "lon": -101.25, "state": "Guanajuato", "sheet": "Silver"}, {"name": "El Porvenir", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 25.35, "lon": -106.15, "state": "Durango", "sheet": "Silver"}, {"name": "El Realito", "commodity": "Gold", "stage": "Satellite", "capital_cost": NaN, "lat": 21.25, "lon": -100.45, "state": "Guanajuato", "sheet": "Silver"}, {"name": "Herradura", "commodity": "Gold", "stage": "Expansion", "capital_cost": 110, "lat": 29.08, "lon": -111.03, "state": "Sonora", "sheet": "Silver"}, {"name": "Julio/Santa Elena", "commodity": "Gold", "stage": "Limited Production", "capital_cost": NaN, "lat": 29.25, "lon": -110.55, "state": "Sonora", "sheet": "Silver"}, {"name": "La India", "commodity": "Gold", "stage": "Residual Production", "capital_cost": NaN, "lat": 29.55, "lon": -110.45, "state": "Sonora", "sheet": "Silver"}, {"name": "La Luna", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 26.85, "lon": -106.95, "state": "Chihuahua", "sheet": "Silver"}, {"name": "La Trinidad", "commodity": "Gold", "stage": "Operating", "capital_cost": 27.9, "lat": 24.45, "lon": -106.25, "state": "Sinaloa", "sheet": "Silver"}, {"name": "Magistral", "commodity": "Gold", "stage": "Satellite", "capital_cost": NaN, "lat": 24.45, "lon": -106.55, "state": "Sinaloa", "sheet": "Silver"}, {"name": "Mercedes", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 30.42, "lon": -110.05, "state": "Sonora", "sheet": "Silver"}, {"name": "Mina Real", "commodity": "Gold", "stage": "Operating", "capital_cost": 2.5, "lat": 28.35, "lon": -108.45, "state": "Chihuahua", "sheet": "Silver"}, {"name": "Morelos", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 18.45, "lon": -99.85, "state": "Guerrero", "sheet": "Silver"}, {"name": "Mulatos", "commodity": "Gold", "stage": "Operating", "capital_cost": 165, "lat": 28.78, "lon": -108.65, "state": "Sonora", "sheet": "Silver"}, {"name": "Noche Buena", "commodity": "Gold", "stage": "Residual Production", "capital_cost": 63, "lat": 29.15, "lon": -110.95, "state": "Sonora", "sheet": "Silver"}, {"name": "Pinos", "commodity": "Gold", "stage": "Construction Planned", "capital_cost": 13.5, "lat": 24.55, "lon": -103.15, "state": "Zacatecas", "sheet": "Silver"}, {"name": "Pinos Altos", "commodity": "Gold", "stage": "Expansion", "capital_cost": 190, "lat": 28.22, "lon": -108.08, "state": "Chihuahua", "sheet": "Silver"}, {"name": "San Agustin", "commodity": "Gold", "stage": "Operating", "capital_cost": 4.2, "lat": 27.25, "lon": -107.45, "state": "Chihuahua", "sheet": "Silver"}, {"name": "San Francisco", "commodity": "Gold", "stage": "Operating", "capital_cost": 3.4, "lat": 30.15, "lon": -111.15, "state": "Sonora", "sheet": "Silver"}, {"name": "San Ramon", "commodity": "Gold", "stage": "Satellite", "capital_cost": NaN, "lat": 24.35, "lon": -106.75, "state": "Sinaloa", "sheet": "Silver"}, {"name": "Santa Fe", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 29.65, "lon": -111.45, "state": "Sonora", "sheet": "Silver"}, {"name": "Tequila", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 22.85, "lon": -102.45, "state": "Jalisco", "sheet": "Silver"}, {"name": "Universo", "commodity": "Gold", "stage": "Satellite", "capital_cost": NaN, "lat": 28.95, "lon": -110.85, "state": "Sonora", "sheet": "Silver"}, {"name": "Empalme Smelter", "commodity": "Copper", "stage": "Preproduction", "capital_cost": NaN, "lat": 27.95, "lon": -110.82, "state": "Sonora", "sheet": "Copper Smelter"}, {"name": "La Caridad Smelter", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 30.35, "lon": -109.55, "state": "Sonora", "sheet": "Copper Smelter"}, {"name": "La Caridad Refinery", "commodity": "Copper", "stage": "Operating", "capital_cost": NaN, "lat": 30.35, "lon": -109.55, "state": "Sonora", "sheet": "Copper Smelter"}, {"name": "Empalme Refinery", "commodity": "Copper", "stage": "Preproduction", "capital_cost": NaN, "lat": 27.95, "lon": -110.82, "state": "Sonora", "sheet": "Copper Smelter"}, {"name": "Met-Mex Refinery", "commodity": "Lead", "stage": "Operating", "capital_cost": NaN, "lat": 27.42, "lon": -109.93, "state": "Sonora", "sheet": "Copper Smelter"}, {"name": "Real Viejo Concentrator", "commodity": "Gold", "stage": "Operating", "capital_cost": NaN, "lat": 28.35, "lon": -108.95, "state": "Sonora", "sheet": "Copper Smelter"}];
+
+        const commodityColors = {
+            'Gold': '#FFD700',
+            'Silver': '#C0C0C0',
+            'Copper': '#B87333',
+            'Zinc': '#7D7D7D',
+            'Lithium': '#00CED1',
+            'Manganese': '#8B4513',
+            'Molybdenum': '#4A4A4A',
+            'Lead': '#2F4F4F'
+        };
+
+        const map = L.map('map').setView([24.5, -104], 5);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            maxZoom: 19
+        }).addTo(map);
+
+        let markers = [];
+        let currentFilter = 'All';
+
+        function renderMarkers(filter) {
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+
+            projects.forEach(p => {
+                if (filter !== 'All' && p.commodity !== filter) return;
+                
+                const color = commodityColors[p.commodity] || '#666';
+                const radius = p.capital_cost ? Math.max(6, Math.min(18, Math.sqrt(p.capital_cost) * 0.6)) : 6;
+                const capitalText = p.capital_cost ? `$${p.capital_cost.toLocaleString()}M` : 'Undisclosed';
+                
+                const marker = L.circleMarker([p.lat, p.lon], {
+                    radius: radius,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.85
+                }).addTo(map);
+
+                marker.bindPopup(`
+                    <div style="min-width: 200px; font-family: system-ui, sans-serif;">
+                        <strong style="font-size: 14px;">${p.name}</strong><br>
+                        <span style="color: #666; font-size: 12px;">${p.state}</span><br><br>
+                        <div style="font-size: 12px;">
+                            <strong>Commodity:</strong> <span style="color: ${color}; font-weight: 600;">${p.commodity}</span><br>
+                            <strong>Stage:</strong> ${p.stage}<br>
+                            <strong>Capital Cost:</strong> ${capitalText}
+                        </div>
+                        <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee; font-size: 11px; color: #999;">
+                            Lat: ${p.lat.toFixed(3)}, Lon: ${p.lon.toFixed(3)}
+                        </div>
+                    </div>
+                `);
+                
+                markers.push(marker);
+            });
+        }
+
+        renderMarkers('All');
+
+        // Legend
+        const legend = L.control({position: 'bottomright'});
+        legend.onAdd = function(map) {
+            const div = L.DomUtil.create('div', 'legend');
+            div.innerHTML = '<h4>Commodity Type</h4>';
+            for (const [commodity, color] of Object.entries(commodityColors)) {
+                const count = projects.filter(p => p.commodity === commodity).length;
+                if (count > 0) {
+                    div.innerHTML += `<div class="legend-item"><div class="legend-color" style="background:${color}"></div>${commodity} (${count})</div>`;
+                }
+            }
+            return div;
+        };
+        legend.addTo(map);
+
+        // Info panel
+        const info = L.control({position: 'topright'});
+        info.onAdd = function(map) {
+            const div = L.DomUtil.create('div', 'info-panel');
+            div.innerHTML = `
+                <h4>Mexico Mining Atlas</h4>
+                <div class="subtitle">${projects.length} mines & smelters</div>
+                <div class="subtitle" style="margin-top: 4px;">Click markers for details</div>
+            `;
+            return div;
+        };
+        info.addTo(map);
+
+        // Filter control
+        const filterControl = L.control({position: 'topleft'});
+        filterControl.onAdd = function(map) {
+            const div = L.DomUtil.create('div', 'filter-panel');
+            let options = '<option value="All">All Commodities</option>';
+            Object.keys(commodityColors).forEach(c => {
+                const count = projects.filter(p => p.commodity === c).length;
+                if (count > 0) {
+                    options += `<option value="${c}">${c} (${count})</option>`;
+                }
+            });
+            div.innerHTML = `<label>Filter: <select id="commodityFilter">${options}</select></label>`;
+            return div;
+        };
+        filterControl.addTo(map);
+
+        document.addEventListener('change', function(e) {
+            if (e.target.id === 'commodityFilter') {
+                currentFilter = e.target.value;
+                renderMarkers(currentFilter);
+            }
+        });
+    </script>
+</body>
+</html>

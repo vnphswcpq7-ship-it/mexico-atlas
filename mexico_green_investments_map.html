@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mexico Green Industrial Investments</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        #map { height: 100vh; width: 100%; }
+        .legend {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            font-size: 13px;
+            max-width: 180px;
+        }
+        .legend h4 { margin-bottom: 10px; font-size: 14px; color: #333; }
+        .legend-item { display: flex; align-items: center; margin: 6px 0; }
+        .legend-color { width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; border: 1px solid rgba(0,0,0,0.2); }
+        .info-panel {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            font-size: 13px;
+        }
+        .info-panel h4 { margin-bottom: 5px; color: #333; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <script>
+        const projects = [
+            {"name": "Cennatic Power Battery Factory", "company": "Cenntro Electric Group", "tech": "Battery Cell", "city": "Monterrey", "state": "NL", "lat": 25.7811285, "lon": -100.136553, "status": "Operating", "investment": 200.0},
+            {"name": "LS Cable Queretaro EV Battery Facility", "company": "LS Cable & Systems", "tech": "Battery Cell Components", "city": "Queretaro", "state": "QE", "lat": 20.61852858, "lon": -100.1269332, "status": "Under Construction", "investment": 50.0},
+            {"name": "BMW San Luis Potosí Battery Assembly Plant", "company": "BMW Group", "tech": "Battery Pack", "city": "San Luis Potosí", "state": "SLP", "lat": 21.9708584, "lon": -100.8481979, "status": "Under Construction", "investment": 540.0},
+            {"name": "Endurance Motive Battery Factory", "company": "Endurance Motive", "tech": "Battery Pack", "city": "Cuautlancingo", "state": "PU", "lat": 19.1201465, "lon": -98.2525437, "status": "Planned", "investment": null},
+            {"name": "Audi San José Chiapa Facility", "company": "Audi", "tech": "Battery Pack", "city": "San José Chiapa", "state": "PUE", "lat": 19.223689, "lon": -97.7597689, "status": "Under Construction", "investment": null},
+            {"name": "TPI Composites Juarez Facility 1", "company": "TPI Composites", "tech": "Wind Blades", "city": "Juarez", "state": "IC", "lat": 31.61976662, "lon": -106.3954442, "status": "Operating", "investment": null},
+            {"name": "TPI Composites/GE Mexico Factory (Expansion)", "company": "TPI Composites", "tech": "Wind Blades", "city": "Juarez", "state": "IC", "lat": 31.62, "lon": -106.40, "status": "Rumored", "investment": null},
+            {"name": "TPI Composites Juarez Facility 2", "company": "TPI Composites", "tech": "Wind Blades", "city": "Juarez", "state": "IC", "lat": 31.6100184, "lon": -106.3985498, "status": "Operating", "investment": 50.0},
+            {"name": "TPI Composites Juarez Facility 3", "company": "TPI Composites", "tech": "Wind Blades", "city": "Juarez", "state": "IC", "lat": 31.615, "lon": -106.395, "status": "Operating", "investment": 17.0},
+            {"name": "TPI Composites Matamoros Facility", "company": "TPI Composites", "tech": "Wind Blades", "city": "Matamoros", "state": "TM", "lat": 25.9100389, "lon": -97.5994148, "status": "Operating", "investment": 30.0},
+            {"name": "TPI Composites MX6", "company": "TPI Composites", "tech": "Wind Blades", "city": "Matamoros", "state": "TM", "lat": 25.9178025, "lon": -97.6046667, "status": "Closed", "investment": null},
+            {"name": "Irapuato Electric Powertrain Center", "company": "Ford", "tech": "EV Parts", "city": "Irapuato", "state": "GTO", "lat": 20.85174297, "lon": -101.3409857, "status": "Planned", "investment": 273.0},
+            {"name": "LS Electric Durango EV Factory", "company": "LS Electric", "tech": "EV Parts", "city": "Rancho el Monte", "state": "DG", "lat": 24.1612874, "lon": -104.5142006, "status": "Operating", "investment": null},
+            {"name": "Sona Comstar Silao Facility", "company": "Sona BLW Precision Forgings", "tech": "EV Parts", "city": "Silao", "state": "GJ", "lat": 20.8993849, "lon": -101.4097825, "status": "Operating", "investment": null},
+            {"name": "eMobility Technology Factory", "company": "BorgWarner", "tech": "EV Parts", "city": "Villa de Reyes", "state": "SLP", "lat": 22.0566469, "lon": -100.8682942, "status": "Operating", "investment": 198.0},
+            {"name": "BMW San Luis Potosí Plant (Expansion)", "company": "BMW Group", "tech": "EVs", "city": "San Luis Potosí", "state": "SLP", "lat": 21.9708584, "lon": -100.86, "status": "Operating/Under Construction", "investment": 325.0},
+            {"name": "Tesla Mexico Gigafactory", "company": "Tesla", "tech": "EVs", "city": "Monterrey", "state": "NL", "lat": 25.6985141, "lon": -100.6113251, "status": "Paused", "investment": 4500.0},
+            {"name": "Cuautitlán Stamping and Assembly Plant", "company": "Ford", "tech": "EVs", "city": "Cuautitlán Izcalli", "state": "EM", "lat": 19.64494774, "lon": -99.19255253, "status": "Operating", "investment": 420.0},
+            {"name": "GM Ramos Arizpe Plant", "company": "General Motors", "tech": "EVs", "city": "Ramos Arizpe", "state": "CH", "lat": 25.5105187, "lon": -100.9718291, "status": "Operating", "investment": null},
+            {"name": "Volkswagen Puebla Plant (Expansion)", "company": "Volkswagen", "tech": "EVs", "city": "Puebla City", "state": "PUE", "lat": 19.1183174, "lon": -98.2538328, "status": "Planned", "investment": 764.0},
+            {"name": "Solarever Durango EV Factory", "company": "Solarever", "tech": "EVs", "city": "Durango", "state": "DG", "lat": 24.15506486, "lon": -104.5058318, "status": "Cancelled", "investment": 395.7},
+            {"name": "Kia Manufacturing Facility (EV Line)", "company": "Kia", "tech": "EVs", "city": "Monterrey", "state": "NL", "lat": 25.74792036, "lon": -99.98364286, "status": "Rumored", "investment": null},
+            {"name": "Saltillo EV Manufacturing Facility", "company": "Stellantis", "tech": "EVs", "city": "Saltillo", "state": "CU", "lat": 25.26287755, "lon": -101.1071628, "status": "Operating", "investment": 200.0},
+            {"name": "Toluca Vehicle Assembly Plant", "company": "Stellantis", "tech": "EVs", "city": "Toluca", "state": "MX", "lat": 19.29025512, "lon": -99.60683259, "status": "Operating", "investment": 1600.0},
+            {"name": "Hoymiles Monterrey Facility", "company": "Hoymiles", "tech": "Solar Inverters", "city": "Ciudad Apodaca", "state": "NL", "lat": 25.7489552, "lon": -100.1270663, "status": "Operating", "investment": null},
+            {"name": "Solarever Durango Solar Factory", "company": "Solarever", "tech": "Solar Cells", "city": "Durango", "state": "DG", "lat": 24.16028362, "lon": -104.5149995, "status": "Cancelled", "investment": 198.0},
+            {"name": "Kyocera Tijuana Plant", "company": "Kyocera", "tech": "Solar Modules", "city": "Tijuana", "state": "BCM", "lat": 32.5242462, "lon": -117.0959814, "status": "Operating", "investment": null},
+            {"name": "Maxeon Mexicali Facility", "company": "Maxeon", "tech": "Solar Modules", "city": "Mexicali", "state": "BCM", "lat": 32.62598507, "lon": -115.5330163, "status": "Operating", "investment": 70.0},
+            {"name": "Maxeon Ensenada Factory", "company": "Maxeon", "tech": "Solar Modules", "city": "Ensenada", "state": "BCM", "lat": 31.85249841, "lon": -116.5804448, "status": "Operating", "investment": null},
+            {"name": "Colima PV Modules Facility", "company": "Solarever", "tech": "Solar Modules", "city": "Tecoman", "state": "CL", "lat": 18.95233974, "lon": -103.8914902, "status": "Operating", "investment": 41.6},
+            {"name": "Tonalli Solar Panel Factory", "company": "Tonalli", "tech": "Solar Modules", "city": "Cuautlancingo", "state": "Pue", "lat": 19.1141084, "lon": -98.2497447, "status": "Operating", "investment": 17.3}
+        ];
+
+        const techColors = {
+            'EVs': '#e63946',
+            'Battery Pack': '#457b9d',
+            'Battery Cell': '#1d3557',
+            'Battery Cell Components': '#2a9d8f',
+            'EV Parts': '#e9c46a',
+            'Wind Blades': '#2d6a4f',
+            'Solar Modules': '#f4a261',
+            'Solar Cells': '#e76f51',
+            'Solar Inverters': '#9b2226',
+            'Drive Unit': '#6a4c93'
+        };
+
+        const map = L.map('map').setView([23.5, -102], 5);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            maxZoom: 19
+        }).addTo(map);
+
+        projects.forEach(p => {
+            const color = techColors[p.tech] || '#666';
+            const investmentText = p.investment ? `$${p.investment.toLocaleString()}M` : 'Undisclosed';
+            
+            const marker = L.circleMarker([p.lat, p.lon], {
+                radius: p.investment ? Math.max(6, Math.min(20, Math.sqrt(p.investment) * 0.8)) : 6,
+                fillColor: color,
+                color: '#fff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.85
+            }).addTo(map);
+
+            marker.bindPopup(`
+                <div style="min-width: 200px;">
+                    <strong style="font-size: 14px;">${p.name}</strong><br>
+                    <span style="color: #666;">${p.company}</span><br><br>
+                    <strong>Technology:</strong> ${p.tech}<br>
+                    <strong>Location:</strong> ${p.city}, ${p.state}<br>
+                    <strong>Status:</strong> ${p.status}<br>
+                    <strong>Investment:</strong> ${investmentText}<br>
+                    <small style="color: #999;">Lat: ${p.lat.toFixed(4)}, Lon: ${p.lon.toFixed(4)}</small>
+                </div>
+            `);
+        });
+
+        const legend = L.control({position: 'bottomright'});
+        legend.onAdd = function(map) {
+            const div = L.DomUtil.create('div', 'legend');
+            div.innerHTML = '<h4>Technology Type</h4>';
+            for (const [tech, color] of Object.entries(techColors)) {
+                div.innerHTML += `<div class="legend-item"><div class="legend-color" style="background:${color}"></div>${tech}</div>`;
+            }
+            return div;
+        };
+        legend.addTo(map);
+
+        const info = L.control({position: 'topright'});
+        info.onAdd = function(map) {
+            const div = L.DomUtil.create('div', 'info-panel');
+            div.innerHTML = `
+                <h4>Mexico Green Industrial Atlas</h4>
+                <span style="color:#666;">${projects.length} clean energy manufacturing projects</span><br>
+                <small>Click markers for details</small>
+            `;
+            return div;
+        };
+        info.addTo(map);
+    </script>
+</body>
+</html>
